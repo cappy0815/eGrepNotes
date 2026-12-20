@@ -5,7 +5,7 @@ import base64,os,re
 ROOT=Path(__file__).resolve().parents[1]/'app/src/main/assets'
 CHROMIUM=os.environ.get('CHROMIUM',next((p for p in ['/usr/bin/chromium','/opt/pw-browsers/chromium'] if os.path.exists(p)),None))
 LOGO='data:image/png;base64,'+base64.b64encode((ROOT/'nev-logo.png').read_bytes()).decode()
-SCRIPTS=['logic.js','signs.js','teamlogos.js','clubs.js','roster.js','ocr.js','app.js']
+SCRIPTS=['logic.js','signs.js','teamlogos.js','clubs.js','roster.js','card.js','ocr.js','app.js']
 def boot(page,saved=None,operator_prompt=False):
     html=re.sub(r'<script[^>]*src="([^"]+)"[^>]*></script>','',(ROOT/'index.html').read_text())
     html=html.replace('<link rel="stylesheet" href="styles.css">','').replace('src="nev-logo.png"','src="'+LOGO+'"')

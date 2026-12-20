@@ -1,3 +1,16 @@
+Teststand 3.4 - 20.12.2026
+PASS: test_v34_ui: Meldung standardmaessig aus; Schalter; Meldung aus dem Ereignis-Fenster und nach OK eines neuen
+      Tors; Text mit Stand nach dem Ereignis (Spielzeit-Reihenfolge), Zeit und Drittel, Torschuetze und Assists,
+      Strafe mit Stand zum Zeitpunkt; Namen abschaltbar; keine Meldung bei Timeout; Bild JPEG 1080x1350;
+      Befehle an Android imageshare/imagesave (Text und Bild) und Rueckmeldungen geteilt/abgebrochen/Fehler;
+      im Browser Download als JPEG; Fenster passt auf 360x640.
+PASS: test_native_camera erweitert: Teilen schreibt das Bild in den Cache, Intent SEND an com.whatsapp mit Bild
+      (feste Provider-Adresse, nur Leserecht) und Text, ohne WhatsApp Android-Auswahl, kaputte Daten -> Fehler;
+      Speichern per CREATE_DOCUMENT (image/jpeg, Bytes unveraendert), Abbruch und Schreibfehler gemeldet;
+      Provider liefert nur die zwei festen Dateien.
+PASS: alle bisherigen Tests; test_apk 3.4; test_upgrade 3.3 -> 3.4.
+Nicht getestet: echtes Android-Geraet und echtes WhatsApp (Uebergabe des Bildes, Darstellung im Chat).
+
 Teststand 3.3 - 23.11.2026
 PASS: test_v33_ui (320 und 412 px): Strafen zweizeilig (Bericht und Druck); Spielstand nach jedem Tor in Bericht, Text und Ausdruck, Reihenfolge nach
       Spielzeit (Eingabereihenfolge egal), verwandelter Penalty zaehlt, verschossener/Strafe/Timeout ohne Stand;

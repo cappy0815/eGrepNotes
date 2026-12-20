@@ -79,10 +79,20 @@ class Dex:
                     if env.get('write_error'):raise JavaError('Ljava/io/IOException;','No space')
                     st={'uri':argv[1],'data':b''};env.setdefault('streams',[]).append(st);return st
                 if n=='getBytes':return argv[0].encode(argv[1].lower())
-                if n=='write':argv[0]['data']+=argv[1];return None
+                if n=='write':
+                    argv[0]['data']+=argv[1]
+                    if argv[0].get('file'):env['files'][argv[0]['file']]=bytes(argv[0]['data'])
+                    return None
+                if n=='decode' and cl=='Landroid/util/Base64;':
+                    import base64 as _b,binascii as _ba
+                    try:return _b.b64decode(argv[0],validate=True)
+                    except (_ba.Error,ValueError):raise JavaError('Ljava/lang/IllegalArgumentException;','bad base-64')
+                if n=='setPackage':argv[0]['package']=argv[1];return argv[0]
+                if n=='createChooser':return {'action':'CHOOSER','target':argv[0],'title':argv[1],'extras':{}}
                 if n=='close':argv[0]['closed']=True;return None
                 if n=='<init>':
                     if cl=='Ljava/io/File;':argv[0]['path']=argv[1]['path']+'/'+argv[2]
+                    if cl=='Ljava/io/FileOutputStream;':argv[0].update({'file':argv[1]['path'],'data':b''});env['files'][argv[1]['path']]=b''
                     if cl=='Landroid/content/Intent;':argv[0]['action']=argv[1];argv[0]['extras']={}
                     if cl=='Landroid/content/Intent;' and len(argv)>2:argv[0]['data']=argv[2]
                     if cl=='Landroid/webkit/WebView;':argv[0]['context']=argv[1]
@@ -107,6 +117,7 @@ class Dex:
                 if n=='setClipData':argv[0]['clip']=argv[1];return None
                 if n=='startActivity':
                     if env.get('no_browser'):raise JavaError('Landroid/content/ActivityNotFoundException;','No browser')
+                    if env.get('no_whatsapp') and argv[1].get('package')=='com.whatsapp':raise JavaError('Landroid/content/ActivityNotFoundException;','No WhatsApp')
                     env['opened']=argv[1];return None
                 if n=='startActivityForResult':
                     if env.get('launch_error'):raise JavaError('Ljava/lang/Exception;','No camera')
@@ -282,16 +293,43 @@ def verify_native(dex):
     # Provider never resolves caller-supplied paths; serves one permitted JPEG with metadata.
     provider={'context':owner};e['files']['/private/cache/egrep-aufstellung.jpg']=876543
     ret,_=dex.run(PROVIDER,'getType',[provider,URI],e);assert ret=='image/jpeg'
-    ret,_=dex.run(PROVIDER,'query',[provider,URI,None,None,None,None],e);assert ret['columns']==['_display_name','_size'] and ret['row']==['aufstellung.jpg',876543]
+    ret,_=dex.run(PROVIDER,'query',[provider,URI,None,None,None,None],e);assert ret['columns']==['_display_name','_size'] and ret['row']==['egrep-aufstellung.jpg',876543]
     for mode in ['r','w','rw','rwt']:
         ret,_=dex.run(PROVIDER,'openFile',[provider,URI,mode],e);assert ret=={'file':'/private/cache/egrep-aufstellung.jpg','mode':mode}
     for bad in [None,URI+'/../signing',URI+'?file=secrets','file:///etc/passwd',URI.replace('.capture','.other')]:
         try:dex.run(PROVIDER,'openFile',[provider,bad,'r'],e);raise AssertionError('Unsafe URI accepted')
         except JavaError as ex:assert ex.kind=='Ljava/lang/IllegalArgumentException;'
+    # 3.4: event card. Share: picture into the cache, served read-only under a second fixed URI, WhatsApp first.
+    import base64 as b64
+    from urllib.parse import quote
+    SHARE='content://de.michaelnowak.egrepnotes.capture/share/meldung.jpg';jpeg=b'\xff\xd8\xff'+bytes(range(256))*3;text='TOR f\u00fcr Neusser EV \u2013 2:1 & mehr'
+    ret,c=dex.run(LINK,'shouldOverrideUrlLoading',[{},view,'egrep://imageshare?'+quote(text,safe='')+'&'+quote(b64.b64encode(jpeg).decode(),safe='')],e)
+    o=e.pop('opened');assert ret==1 and e['files']['/private/cache/egrep-meldung.jpg']==jpeg
+    assert o['action']=='android.intent.action.SEND' and o['type']=='image/jpeg' and o['package']=='com.whatsapp' and o['flags']==1 and o['extras']['android.intent.extra.STREAM']==SHARE and o['extras']['android.intent.extra.TEXT']==text and o['clip']=={'uri':SHARE},o
+    assert [x[2][1] for x in c if x[1]=='loadUrl'][-1]=="javascript:window.egrepImageDone&&window.egrepImageDone('shared')"
+    e['files']['/private/cache/egrep-meldung.jpg']=len(jpeg)
+    ret,_=dex.run(PROVIDER,'query',[provider,SHARE,None,None,None,None],e);assert ret['row']==['egrep-meldung.jpg',len(jpeg)]
+    ret,_=dex.run(PROVIDER,'openFile',[provider,SHARE,'r'],e);assert ret=={'file':'/private/cache/egrep-meldung.jpg','mode':'r'}
+    ret,_=dex.run(PROVIDER,'getType',[provider,SHARE],e);assert ret=='image/jpeg'
+    # no WhatsApp -> Android chooser with the same picture and text
+    e['no_whatsapp']=True;dex.run(LINK,'shouldOverrideUrlLoading',[{},view,'egrep://imageshare?'+quote(text,safe='')+'&'+quote(b64.b64encode(jpeg).decode(),safe='')],e);e['no_whatsapp']=False
+    o=e.pop('opened');assert o['action']=='CHOOSER' and o['title']=='Meldung teilen' and not o['target']['package'] and o['target']['extras']['android.intent.extra.STREAM']==SHARE,o
+    for broken in ['egrep://imageshare?ohne-trenner','egrep://imageshare?text&%%%kein-base64']:
+        _,c=dex.run(LINK,'shouldOverrideUrlLoading',[{},view,broken],e);assert [x[2][1] for x in c if x[1]=='loadUrl'][-1].endswith("('error')"),broken
+    # Save: CREATE_DOCUMENT image/jpeg with the proposed name, bytes written unchanged
+    name='Meldung-U13_LL_034-2-00-goal.jpg'
+    ret,_=dex.run(LINK,'shouldOverrideUrlLoading',[{},view,'egrep://imagesave?'+quote(name,safe='')+'&'+quote(b64.b64encode(jpeg).decode(),safe='')],e)
+    it=e['intent'];assert ret==1 and e['request']==44 and it['action']=='android.intent.action.CREATE_DOCUMENT' and it['type']=='image/jpeg' and it['extras']['android.intent.extra.TITLE']==name and owner['imageBytes']==jpeg
+    _,c=dex.run(MAIN,'onActivityResult',[owner,44,-1,{'uri':'content://docs/meldung.jpg'}],e);st=e['streams'].pop()
+    assert st['uri']=='content://docs/meldung.jpg' and st['data']==jpeg and st.get('closed') and not owner['imageBytes']
+    assert [x[2][1] for x in c if x[1]=='loadUrl']==["javascript:window.egrepImageDone&&window.egrepImageDone('saved')"]
+    owner['imageBytes']=jpeg;_,c=dex.run(MAIN,'onActivityResult',[owner,44,0,None],e);assert [x[2][1] for x in c if x[1]=='loadUrl'][-1].endswith("('cancel')") and not owner['imageBytes']
+    owner['imageBytes']=jpeg;e['write_error']=True;_,c=dex.run(MAIN,'onActivityResult',[owner,44,-1,{'uri':'content://docs/x'}],e);e['write_error']=False
+    assert [x[2][1] for x in c if x[1]=='loadUrl'][-1].endswith("('error')") and not owner['imageBytes']
     for method,args in [('insert',[provider,URI,{}]),('delete',[provider,URI,None,None]),('update',[provider,URI,{},None,None])]:
         try:dex.run(PROVIDER,method,args,e);raise AssertionError('Write endpoint accepted')
         except JavaError as ex:assert ex.kind=='Ljava/lang/UnsupportedOperationException;'
-    print('PASS native bytecode: gallery, full-size camera, null result, cancellation, missing camera, stale callbacks, activity recovery, reset, isolated provider, keep-screen-on, print, links only below https://cappy0815.github.io/ (no crash without browser), backup via CREATE_DOCUMENT (written as UTF-8, failures reported), app shortcut Schiri-Zeichen (start with #signs, running app via onNewIntent, start never blocked) and blocked navigation. Simulated Android APIs only.')
+    print('PASS native bytecode: gallery, full-size camera, null result, cancellation, missing camera, stale callbacks, activity recovery, reset, isolated provider, keep-screen-on, print, links only below https://cappy0815.github.io/ (no crash without browser), backup via CREATE_DOCUMENT (written as UTF-8, failures reported), event card: share via read-only provider URI to WhatsApp or chooser, save via CREATE_DOCUMENT (bytes unchanged, cancel/error reported), app shortcut Schiri-Zeichen (start with #signs, running app via onNewIntent, start never blocked) and blocked navigation. Simulated Android APIs only.')
 
 if __name__=='__main__':
     with zipfile.ZipFile(sys.argv[1]) as z:verify_native(Dex(z.read('classes.dex')))

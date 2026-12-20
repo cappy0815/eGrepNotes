@@ -143,6 +143,9 @@
   <button id="settings-reset" type="button" class="secondary full">Zur&uuml;ck auf Neusser EV</button>
   <h3 class="settings-label">Bedienung</h3>
   <label class="settings-switch"><input id="swipe-toggle" type="checkbox" checked><span>Wischen zwischen Aufstellung, Spiel und Bericht</span></label>
+  <h3 class="settings-label">Ereignismeldung</h3>
+  <label class="settings-switch"><input id="card-toggle" type="checkbox"><span>Nach Tor, Strafe und Penalty eine Meldung anbieten (Bild speichern oder an WhatsApp)</span></label>
+  <label class="settings-switch"><input id="card-names" type="checkbox" checked><span>Spielernamen in der Meldung (sonst nur Nummern)</span></label>
   <h3 class="settings-label">Spieler-Abgleich</h3>
   <label class="settings-switch"><input id="memory-toggle" type="checkbox" checked><span>Nach dem Einlesen mit dem Spieler-Ged&auml;chtnis abgleichen</span></label>
   <label class="settings-switch"><input id="ehv-toggle" type="checkbox" checked><span>Zus&auml;tzlich EHV-Spielberichte abfragen (Internet)</span></label>
@@ -167,6 +170,12 @@
   <div id="detail-sheet" class="detail-sheet"></div>
   <div id="detail-actions" class="dialog-actions detail-actions"></div>
 </dialog>
+<dialog id="card-dialog" class="card-dialog" aria-labelledby="card-title">
+  <h2 id="card-title" tabindex="-1" autofocus>Ereignismeldung</h2>
+  <img id="card-preview" class="card-preview" alt="Vorschau der Meldung">
+  <p id="card-text" class="card-text"></p>
+  <div class="dialog-actions card-actions"><button type="button" class="primary whatsapp" id="card-whatsapp">An WhatsApp</button><button type="button" class="secondary" id="card-save">Bild speichern</button><button type="button" class="secondary full-row" id="card-close">Schlie&szlig;en</button></div>
+</dialog>
 <dialog id="review-dialog" class="review-dialog" aria-labelledby="review-title" aria-describedby="review-copy">
   <form id="review-form"><h2 id="review-title" tabindex="-1" autofocus></h2><p id="review-copy" class="dialog-copy"></p><div id="review-body" class="review-body"></div>
     <div id="review-actions" class="dialog-actions"></div>
@@ -190,6 +199,6 @@
   <button id="close-info" class="primary full" type="button">Schlie&szlig;en</button>
 </dialog>
 <div id="toast" role="status" aria-live="polite"></div>
-<script src="logic.js"></script><script src="signs.js"></script><script src="teamlogos.js"></script><script src="clubs.js"></script><script src="roster.js"></script><script src="ocr-data.js"></script><script src="tesseract.min.js"></script><script src="ocr.js"></script><script src="app.js"></script>
+<script src="logic.js"></script><script src="signs.js"></script><script src="teamlogos.js"></script><script src="clubs.js"></script><script src="roster.js"></script><script src="card.js"></script><script src="ocr-data.js"></script><script src="tesseract.min.js"></script><script src="ocr.js"></script><script src="app.js"></script>
 </body>
 </html>

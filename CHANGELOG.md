@@ -1,3 +1,17 @@
+## 3.4 - 2026-12-20
+
+- Ereignismeldung (in den Einstellungen einschaltbar, Standard aus): Nach "OK" bei einem neuen Tor,
+  einer Strafe oder einem Penalty erscheint eine Meldung als Bild (1080 x 1350): beide Vereinslogos,
+  Spielstand nach dem Ereignis, Art (TOR / STRAFE / PENALTY) in Teamfarbe, Spielzeit und Drittel,
+  Torschuetze mit Assists bzw. Strafmass und Strafart, Spielnummer und Datum. Dazu ein kurzer Text.
+  Jederzeit auch ueber "Meldung" im Ereignis-Fenster.
+- "An WhatsApp" oeffnet WhatsApp mit Bild und Text (Chat oder Gruppe waehlst du dort, Senden tippst du
+  selbst); ohne WhatsApp kommt die Android-Teilen-Auswahl. "Bild speichern" legt das Bild ueber den
+  Android-Dialog "Speichern unter" ab.
+- Schalter "Spielernamen in der Meldung": aus = nur Nummern.
+- Das Bild wird nur auf dem Geraet erzeugt; geteilt wird es ueber den app-eigenen, nicht exportierten
+  Provider mit einmaliger Leseberechtigung. Keine neue Berechtigung.
+
 ## 3.3 - 2026-11-23
 
 - Bericht, Ausdruck und Text: Bei jedem Tor steht der Spielstand nach dem Tor (z. B. "Tor 2:1"),

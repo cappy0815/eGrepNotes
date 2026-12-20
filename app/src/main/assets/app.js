@@ -480,6 +480,7 @@ function openDetail(id,mode){
     ?'<button type="button" class="danger" id="detail-discard">Verwerfen</button><button type="button" class="secondary" id="detail-edit">\u00c4ndern</button><button type="button" class="primary full-row" id="detail-ok">OK</button>'
     :mode==='saved'?'<button type="button" class="secondary" id="detail-edit">\u00c4ndern</button><button type="button" class="primary" id="detail-ok">OK</button>'
     :'<button type="button" class="secondary" id="detail-edit">Bearbeiten</button><button type="button" class="primary" id="detail-ok">Schlie\u00dfen</button>');
+  if(cardOn()&&CARD_TYPES.includes(e.type))$('detail-actions').insertAdjacentHTML('afterbegin','<button type="button" class="secondary full-row card-open" id="detail-card">Meldung (Bild / WhatsApp)</button>');
   if(!$('detail-dialog').open)$('detail-dialog').showModal();
 }
 function closeDetail(){if($('detail-dialog').open)$('detail-dialog').close();detailId=null;}
@@ -761,7 +762,9 @@ async function printReport(){
   if(isNative)nativeCommand('print');else window.print();
 }
 window.addEventListener('beforeprint',preparePrintReport);
-function nativeCommand(path){if(isNative)window.location.href='egrep://'+path;}
+// 3.4: one hook for all host commands (tests replace window.egrepNative to watch them).
+window.egrepNative=window.egrepNative||(path=>{window.location.href='egrep://'+path;});
+function nativeCommand(path){if(isNative)window.egrepNative(path);}
 function updateScreenSetting(){
   keepEnabled=screenMode==='auto'?plugged:screenMode==='on';$('keep-screen').checked=keepEnabled;
   $('screen-auto').classList.toggle('active',screenMode==='auto');
@@ -779,6 +782,7 @@ async function handleBack(){
   if($('quick-menu').open){$('quick-menu').close();return;}
   if($('signs-dialog').open){$('signs-dialog').close();return;}
   if($('settings-dialog').open){$('settings-dialog').close();return;}
+  if($('card-dialog').open){$('card-dialog').close();return;}
   if($('archive-dialog').open){$('archive-dialog').close();return;}
   if($('time-jump-dialog').open)return closeTimeJump(false);
   if($('choice-dialog').open)return closeChoice(false);
@@ -945,6 +949,54 @@ $('memory-toggle').checked=memoryOn();$('memory-toggle').onchange=()=>{settings=
 $('ehv-toggle').checked=ehvOn();$('ehv-toggle').onchange=()=>{settings=Object.assign({},settings,{ehv:$('ehv-toggle').checked});saveSettings();};
 $('memory-clear').onclick=async()=>{$('settings-dialog').close();if(await showChoice('Spieler-Gedächtnis löschen?','Alle gemerkten Spielernamen werden von diesem Gerät entfernt. Spiele und Archiv bleiben.','Löschen',true,true)){try{localStorage.removeItem(PLAYERS_KEY);}catch(_){}toast('Spieler-Gedächtnis gelöscht');}openSettings();};
 
+// ---------- 3.4: event card (picture + text) for goals, penalties and penalty shots ----------
+const CARD_TYPES=['goal','penalty','penaltyshot'];
+const cardOn=()=>settings.card===true,cardNames=()=>settings.cardNames!==false;
+let cardEventId=null,cardData=null,cardBusy=false;
+function cardPerson(team,number){if(!number)return '';const p=L.playerByNumber(state,team,L.normalizeNumber(number));return '#'+number+(cardNames()&&p&&p.name?' '+p.name:'');}
+function cardInfo(e){
+  const score=L.scoreAt(state,e.id),secs=L.formatGameTime(e).replace(/\s*\(\d\)$/,'');
+  const c={type:e.type,side:e.team,teamName:sideName(e.team),homeName:sideName('home'),awayName:sideName('away'),score,time:secs,period:e.period,
+    gameNumber:state.meta.number||'',date:(state.meta.date||'').split('-').reverse().join('.'),emptyNet:!!L.emptyNetGoal(state,e),scored:!!e.scored};
+  if(e.type==='goal'){c.who=cardPerson(e.team,e.player);c.assists=[e.assist1,e.assist2].filter(Boolean).map(n=>cardPerson(e.team,n)).join(', ');}
+  else if(e.type==='penalty'){c.who=e.bench?'Bank / Trainer':cardPerson(e.team,e.player);c.penalty=L.penaltyDurationLabel(e)+' \u00b7 '+e.penalty;c.served=e.servedBy?'abgesessen von '+cardPerson(e.team,e.servedBy):e.servedLater?'Absitzender offen':'';}
+  else c.who=cardPerson(e.team,e.player);
+  return c;
+}
+function cardLogoSrc(side){const l=teamLogo(side);if(!l)return '';return l.src==='nev-logo.png'||/\/nev-logo\.png$/.test(l.src)?(window.EGREP_NEV_CARD_LOGO||''):l.src;}
+function loadImg(src){return new Promise(res=>{if(!src)return res(null);const i=new Image();i.onload=()=>res(i);i.onerror=()=>res(null);i.src=src;});}
+async function renderCard(e){
+  const c=cardInfo(e),[home,away]=await Promise.all([loadImg(cardLogoSrc('home')),loadImg(cardLogoSrc('away'))]);
+  const canvas=document.createElement('canvas');window.EgrepCard.draw(canvas,c,{home,away});
+  return {info:c,text:window.EgrepCard.text(c),jpeg:canvas.toDataURL('image/jpeg',.9)};
+}
+async function openCard(id){
+  const e=state.events.find(x=>x.id===id);if(!e||!CARD_TYPES.includes(e.type))return;
+  cardEventId=id;cardData=null;$('card-text').textContent='Meldung wird erstellt \u2026';$('card-preview').removeAttribute('src');
+  if(!$('card-dialog').open)$('card-dialog').showModal();
+  try{cardData=await renderCard(e);if(cardEventId!==id)return;$('card-preview').src=cardData.jpeg;$('card-text').textContent=cardData.text;}
+  catch(_){$('card-text').textContent='Meldung konnte nicht erstellt werden.';}
+}
+function cardFileName(){const c=cardData&&cardData.info;return ('Meldung-'+[c&&c.gameNumber,c&&c.time&&c.time.replace(':','-'),c&&c.type].filter(Boolean).join('-')).replace(/[^A-Za-z0-9_.-]+/g,'_')+'.jpg';}
+function cardBase64(){return cardData.jpeg.slice(cardData.jpeg.indexOf(',')+1);}
+async function cardShare(){
+  if(!cardData||cardBusy)return;
+  if(isNative){cardBusy=true;return nativeCommand('imageshare?'+encodeURIComponent(cardData.text)+'&'+encodeURIComponent(cardBase64()));}
+  try{const blob=await (await fetch(cardData.jpeg)).blob();const file=new File([blob],cardFileName(),{type:'image/jpeg'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],text:cardData.text});return;}}catch(_){}
+  cardDownload();try{await navigator.clipboard.writeText(cardData.text);toast('Bild gespeichert, Text kopiert');}catch(_){toast('Bild gespeichert');}
+}
+function cardDownload(){const a=document.createElement('a');a.href=cardData.jpeg;a.download=cardFileName();document.body.appendChild(a);a.click();setTimeout(()=>a.remove(),500);}
+function cardSave(){
+  if(!cardData||cardBusy)return;
+  if(isNative){cardBusy=true;return nativeCommand('imagesave?'+encodeURIComponent(cardFileName())+'&'+encodeURIComponent(cardBase64()));}
+  cardDownload();toast('Bild gespeichert');
+}
+window.egrepImageDone=status=>{cardBusy=false;const msg={saved:'Bild gespeichert',shared:'An WhatsApp \u00fcbergeben',cancel:'Nicht gespeichert',error:'Bild konnte nicht weitergegeben werden'}[status];if(msg)toast(msg);if(status==='saved'||status==='shared')$('card-dialog').close();};
+$('card-whatsapp').onclick=cardShare;$('card-save').onclick=cardSave;$('card-close').onclick=()=>$('card-dialog').close();
+$('card-toggle').checked=cardOn();$('card-toggle').onchange=()=>{settings=Object.assign({},settings,{card:$('card-toggle').checked});saveSettings();};
+$('card-names').checked=cardNames();$('card-names').onchange=()=>{settings=Object.assign({},settings,{cardNames:$('card-names').checked});saveSettings();};
+
 // ---------- 3.2: backup (file) ----------
 const BACKUP_FORMAT='egrep-notes-backup';
 function backupData(){return {format:BACKUP_FORMAT,version:1,app:L.VERSION,created:new Date().toISOString(),game:state,archive:loadArchive(),players:loadPlayers(),settings,signs:showSigns()};}
@@ -1029,7 +1081,7 @@ $('open-shootout').onclick=openShootout;$('show-signs').onclick=()=>{$('quick-me
 $('signs-list').onclick=ev=>{const c=ev.target.closest('.sign-card');if(!c)return;const big=!c.classList.contains('big');document.querySelectorAll('.sign-card.big').forEach(x=>{x.classList.remove('big');x.setAttribute('aria-expanded','false');});if(big){c.classList.add('big');c.setAttribute('aria-expanded','true');c.scrollIntoView({block:'nearest'});}};
 $('open-archive').onclick=openArchive;$('close-archive').onclick=()=>$('archive-dialog').close();
 $('archive-list').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;if(b.dataset.archiveOpen)openArchived(b.dataset.archiveOpen);else if(b.dataset.archiveDelete)deleteArchived(b.dataset.archiveDelete);};
-$('detail-actions').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;if(b.id==='detail-ok')closeDetail();else if(b.id==='detail-plus10')addMisconduct();else if(b.id==='detail-edit')editDetail();else if(b.id==='detail-discard')discardDetail();};
+$('detail-actions').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;if(b.id==='detail-ok'){const id=detailId,m=detailMode;closeDetail();const e=state.events.find(x=>x.id===id);if(m==='new'&&e&&cardOn()&&CARD_TYPES.includes(e.type))openCard(id);}else if(b.id==='detail-card'){const id=detailId;closeDetail();openCard(id);}else if(b.id==='detail-plus10')addMisconduct();else if(b.id==='detail-edit')editDetail();else if(b.id==='detail-discard')discardDetail();};
 $('detail-dialog').addEventListener('cancel',ev=>{ev.preventDefault();closeDetail();});
 $('review-actions').onclick=ev=>{const b=ev.target.closest('[data-review]');if(b)closeReview(b.dataset.review);};
 $('review-body').onclick=ev=>{

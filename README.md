@@ -30,6 +30,9 @@ Private Notiz-App. Kein Bezug zum offiziellen eGrep, zum DEB oder zum EHV NRW.
 - Sicherung aller Spiele, des Spieler-Gedächtnisses und der Einstellungen als Datei; Update-Prüfung über die Projektseite
 - Heimmannschaft aus den Mitgliedsvereinen des EHV NRW wählen (mit Wappen) oder eigenen Namen eintragen. Voreinstellung: Neusser EV.
 
+**Ereignismeldung**
+- Optional nach Tor, Strafe oder Penalty: Meldung als Bild mit Logos, Spielstand, Spielzeit und Spielern, als Bild speichern oder an WhatsApp
+
 **Auswertung**
 - Spielbericht mit Drittelständen, Vereinslogos und Bedienername, als Text kopieren oder drucken / PDF
 - Archiv der letzten 20 Spiele

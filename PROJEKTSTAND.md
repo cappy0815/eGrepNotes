@@ -1,10 +1,16 @@
-# Projektstand eGrep Notes 3.3
+# Projektstand eGrep Notes 3.4
 
 18.10.2026. Autor Michael Nowak & KI.
-Paket de.michaelnowak.egrepnotes; versionCode 33; Datenformatversion 9.
+Paket de.michaelnowak.egrepnotes; versionCode 34; Datenformatversion 9.
 Aufbauend auf 2.7. Offline-Build mit Python/OpenSSL; Java/Gradle-Referenz enthalten.
 Signiert mit dem Original-Schluessel aus der PRIVAT-Sicherung 1.4 (Zertifikat EE:80:AC:0D...2D:77).
 
+Neu 3.4: assets/card.js (window.EgrepCard.draw/text, Canvas 1080x1350, JPEG 0.9); window.EGREP_NEV_CARD_LOGO in clubs.js
+(kleines NEV-Logo, das grosse PNG wird fuer die Karte nicht genutzt). L.scoreAt(state,id). app.js: cardInfo/openCard/cardShare/
+cardSave, settings.card (Standard aus), settings.cardNames; window.egrepNative als einziger Weg zu egrep://-Befehlen.
+Nativ: egrep://imageshare?<text>&<base64> -> Cache egrep-meldung.jpg, SEND an com.whatsapp (sonst Chooser), Provider-URI
+content://<paket>.capture/share/meldung.jpg; egrep://imagesave?<name>&<base64> -> CREATE_DOCUMENT (44);
+Rueckmeldung window.egrepImageDone('saved'|'shared'|'cancel'|'error').
 Neu 3.3: L.runningScores(state) -> {eventId: "h:a"} (isGoal, sortedEventsByGameTime); .report-score im Bericht,
 im Text und Druck hinter der Ereignisart; .time-clock/.print-clock rechtsbuendig; Strafen als penaltyParts/penaltyLines
 (Bericht) bzw. zweizeilig in printDetails.
