@@ -1,3 +1,10 @@
+## 3.5 - 2026-12-20
+
+- Fenster "Ereignis gespeichert" passt wieder auf eine Bildschirmseite: Bei neuen Eintraegen gibt es
+  keinen extra Meldung-Knopf mehr (die Meldung kommt ja nach OK), der Knopf heisst dann "OK · Meldung".
+  OK ist groesser (58 px) und bleibt immer sichtbar; lange Details scrollen innerhalb des Fensters.
+  Bei bestehenden Eintraegen bleibt der Knopf "Meldung (Bild / WhatsApp)".
+
 ## 3.4 - 2026-12-20
 
 - Ereignismeldung (in den Einstellungen einschaltbar, Standard aus): Nach "OK" bei einem neuen Tor,

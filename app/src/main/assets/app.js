@@ -480,7 +480,9 @@ function openDetail(id,mode){
     ?'<button type="button" class="danger" id="detail-discard">Verwerfen</button><button type="button" class="secondary" id="detail-edit">\u00c4ndern</button><button type="button" class="primary full-row" id="detail-ok">OK</button>'
     :mode==='saved'?'<button type="button" class="secondary" id="detail-edit">\u00c4ndern</button><button type="button" class="primary" id="detail-ok">OK</button>'
     :'<button type="button" class="secondary" id="detail-edit">Bearbeiten</button><button type="button" class="primary" id="detail-ok">Schlie\u00dfen</button>');
-  if(cardOn()&&CARD_TYPES.includes(e.type))$('detail-actions').insertAdjacentHTML('afterbegin','<button type="button" class="secondary full-row card-open" id="detail-card">Meldung (Bild / WhatsApp)</button>');
+  // 3.5: a new entry gets no extra button (the card follows "OK"), so OK stays large and on screen.
+  if(cardOn()&&CARD_TYPES.includes(e.type)){if(mode==='new')$('detail-ok').textContent='OK \u00b7 Meldung';
+    else $('detail-actions').insertAdjacentHTML('afterbegin','<button type="button" class="secondary full-row card-open" id="detail-card">Meldung (Bild / WhatsApp)</button>');}
   if(!$('detail-dialog').open)$('detail-dialog').showModal();
 }
 function closeDetail(){if($('detail-dialog').open)$('detail-dialog').close();detailId=null;}

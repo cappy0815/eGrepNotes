@@ -1,10 +1,12 @@
-# Projektstand eGrep Notes 3.4
+# Projektstand eGrep Notes 3.5
 
 18.10.2026. Autor Michael Nowak & KI.
-Paket de.michaelnowak.egrepnotes; versionCode 34; Datenformatversion 9.
+Paket de.michaelnowak.egrepnotes; versionCode 35; Datenformatversion 9.
 Aufbauend auf 2.7. Offline-Build mit Python/OpenSSL; Java/Gradle-Referenz enthalten.
 Signiert mit dem Original-Schluessel aus der PRIVAT-Sicherung 1.4 (Zertifikat EE:80:AC:0D...2D:77).
 
+Neu 3.5: openDetail: bei mode "new" kein #detail-card, #detail-ok heisst "OK · Meldung"; .detail-dialog max-height,
+.detail-sheet scrollt, #detail-ok 58 px.
 Neu 3.4: assets/card.js (window.EgrepCard.draw/text, Canvas 1080x1350, JPEG 0.9); window.EGREP_NEV_CARD_LOGO in clubs.js
 (kleines NEV-Logo, das grosse PNG wird fuer die Karte nicht genutzt). L.scoreAt(state,id). app.js: cardInfo/openCard/cardShare/
 cardSave, settings.card (Standard aus), settings.cardNames; window.egrepNative als einziger Weg zu egrep://-Befehlen.

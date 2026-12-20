@@ -1,3 +1,10 @@
+Teststand 3.5 - 20.12.2026
+PASS: test_v35_ui (320x480, 360x640, 412x915): neues Tor mit zwei Assists und langen Namen, neue Strafe mit +10-Knopf,
+      Meldung eingeschaltet: Fenster komplett im Bild, OK mindestens 56 px hoch und sichtbar, Beschriftung "OK · Meldung",
+      kein extra Knopf; bestehender Eintrag mit Meldung-Knopf passt; Meldung aus: unveraendert "OK".
+PASS: alle bisherigen Tests; test_apk 3.5; test_upgrade 3.4 -> 3.5.
+Nicht getestet: echtes Android-Geraet.
+
 Teststand 3.4 - 20.12.2026
 PASS: test_v34_ui: Meldung standardmaessig aus; Schalter; Meldung aus dem Ereignis-Fenster und nach OK eines neuen
       Tors; Text mit Stand nach dem Ereignis (Spielzeit-Reihenfolge), Zeit und Drittel, Torschuetze und Assists,
